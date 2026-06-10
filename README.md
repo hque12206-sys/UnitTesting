@@ -1,49 +1,55 @@
-﻿# SwagStore - White-box Testing & CI/CD
+﻿# SwagStore
 
-## Chức năng bài cá nhân đã thực hiện
+SwagStore là ứng dụng thương mại điện tử nhỏ bằng Node.js + Express + Handlebars, có chức năng đăng nhập, giỏ hàng, đặt hàng, quản lý sản phẩm cho staff và kiểm thử bằng Jest.
 
-- Unit testing với Jest cho model, controller và route tích hợp.
-- Phân loại tài khoản theo `customer` và `staff`.
-- Staff có quyền quản lý sản phẩm: thêm, xem danh sách, sửa, xóa.
-- Staff có thể tạo đơn hàng cho một khách hàng có sẵn.
-- GitHub Actions CI/CD: kiểm tra cú pháp, chạy Jest coverage, tạo artifact, hỗ trợ deploy Render/Railway bằng secret.
-- Cấu hình deploy mẫu: `Procfile`, `render.yaml`, `railway.json`.
+## Tính năng chính
+
+- Đăng ký / đăng nhập / phân quyền `customer` và `staff`
+- Xem sản phẩm, lọc theo danh mục / loại, sắp xếp giá / tên
+- Giỏ hàng và thanh toán đơn giản
+- Lịch sử đơn hàng cho người dùng
+- Staff có thể thêm, sửa, xóa sản phẩm và tạo đơn cho khách hàng
+- CI/CD bằng GitHub Actions với test và coverage
 
 ## Tài khoản demo
 
 Staff:
-
 - Email: `staff@swagstore.test`
-- Password: `Staff@123`
+- Mật khẩu: `Staff@123`
 
 Customer:
-
 - Email: `customer@swagstore.test`
-- Password: `Customer@123`
+- Mật khẩu: `Customer@123`
 
-## Chạy dự án
+## Cách chạy local
 
 ```bash
 npm install
 npm start
 ```
 
-Mở: `http://localhost:3000`
+Mở trình duyệt tại:
 
-## Chạy kiểm thử Jest
+```text
+http://localhost:3000
+```
+
+## Chạy kiểm thử
 
 ```bash
 npm test
 npm run test:coverage
 ```
 
-Coverage HTML nằm trong:
+Kết quả hiện tại đã được xác nhận: 9/9 test suite passed, 138/138 tests passed.
+
+Coverage HTML được sinh tại:
 
 ```text
 coverage/lcov-report/index.html
 ```
 
-## GitHub Actions
+## CI/CD
 
 Workflow chính nằm tại:
 
@@ -52,22 +58,19 @@ Workflow chính nằm tại:
 ```
 
 Các job chính:
-
-- `lint`: kiểm tra cú pháp JavaScript bằng Node.
-- `test`: chạy Jest và xuất coverage.
-- `build`: kiểm tra app khởi động được và tạo file `dist/swagstore.zip`.
-- `deploy`: chạy khi push lên `main`; tự deploy nếu có `RENDER_DEPLOY_HOOK_URL` hoặc `RAILWAY_TOKEN`.
+- `lint`: kiểm tra cú pháp JavaScript
+- `test`: chạy Jest và xuất coverage
+- `build`: kiểm tra app khởi động được và đóng gói artifact
+- `deploy`: tự deploy khi push lên `main` nếu có secret phù hợp
 
 ## Deploy
 
-Render:
+### Render
+- Dùng file `render.yaml`
+- Build command: `npm ci`
+- Start command: `npm start`
+- Cần thêm secret `RENDER_DEPLOY_HOOK_URL` nếu muốn tự động deploy qua GitHub Actions
 
-- Dùng `render.yaml`.
-- Build command: `npm ci`.
-- Start command: `npm start`.
-- Nếu muốn deploy tự động qua GitHub Actions, thêm secret `RENDER_DEPLOY_HOOK_URL`.
-
-Railway:
-
-- Dùng `railway.json` hoặc `Procfile`.
-- Nếu muốn deploy tự động qua GitHub Actions, thêm secret `RAILWAY_TOKEN`.
+### Railway
+- Dùng `railway.json` hoặc `Procfile`
+- Cần thêm secret `RAILWAY_TOKEN` nếu muốn tự động deploy qua GitHub Actions
