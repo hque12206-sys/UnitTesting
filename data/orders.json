@@ -25,5 +25,46 @@
     "placedAt": "14:18:24 10/6/2026",
     "createdAt": "2026-06-10T07:18:24.154Z",
     "status": "confirmed"
+  },
+  {
+    "id": "ORD-1781078557847",
+    "userId": 1001,
+    "email": "staff@swagstore.test",
+    "items": [
+      {
+        "product": {
+          "id": 1,
+          "name": "Sauce Labs Backpack",
+          "price": 29.99,
+          "image": "/images/backpack.svg",
+          "category": "Accessories",
+          "type": "Backpack",
+          "badge": "Bestseller",
+          "desc": "Carry your test scripts in style. Durable canvas, laptop sleeve, padded straps."
+        },
+        "qty": 2,
+        "subtotal": 59.98
+      },
+      {
+        "product": {
+          "id": 6,
+          "name": "Test.allTheThings() T-Shirt",
+          "price": 15.99,
+          "image": "/images/red-tshirt.svg",
+          "category": "Apparel",
+          "type": "T-Shirt",
+          "badge": "Limited",
+          "desc": "This classic unisex jersey tee fits like a well-loved favorite."
+        },
+        "qty": 1,
+        "subtotal": 15.99
+      }
+    ],
+    "total": 82.05,
+    "name": "Demo Staff",
+    "address": "SwagStore Office",
+    "placedAt": "15:02:37 10/6/2026",
+    "createdAt": "2026-06-10T08:02:37.847Z",
+    "status": "confirmed"
   }
 ]
