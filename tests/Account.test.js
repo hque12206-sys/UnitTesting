@@ -81,10 +81,34 @@ describe('Account.add()', () => {
     expect(acc.email).toBe('upper@case.com');
   });
 
+  test('can create staff accounts when role is provided', () => {
+    const acc = Account.add({ ...SAMPLE, role: 'staff' });
+    expect(acc.role).toBe('staff');
+    expect(Account.isStaff(acc)).toBe(true);
+  });
+
+  test('throws when role is invalid', () => {
+    expect(() => Account.add({ ...SAMPLE, role: 'manager' })).toThrow('Invalid role.');
+  });
+
   test('preserves existing accounts when adding new one', () => {
     Account.add(SAMPLE);
     Account.add({ ...SAMPLE, email: 'second@example.com' });
     expect(Account.getAll()).toHaveLength(2);
+  });
+});
+
+describe('Account role classification', () => {
+  test('separates customers and staff', () => {
+    Account.add(SAMPLE);
+    Account.add({ ...SAMPLE, email: 'staff@example.com', role: 'staff' });
+    expect(Account.getCustomers()).toHaveLength(1);
+    expect(Account.getStaff()).toHaveLength(1);
+  });
+
+  test('treats missing role as customer', () => {
+    fs.writeFileSync(dataFile, JSON.stringify([{ id: 1, email: 'legacy@example.com' }]));
+    expect(Account.getCustomers()).toHaveLength(1);
   });
 });
 
@@ -122,5 +146,11 @@ describe('Account.update()', () => {
 
   test('throws for unknown id', () => {
     expect(() => Account.update(99999, {})).toThrow('Account not found.');
+  });
+
+  test('normalizes role during update', () => {
+    const acc = Account.add(SAMPLE);
+    const updated = Account.update(acc.id, { role: 'STAFF' });
+    expect(updated.role).toBe('staff');
   });
 });

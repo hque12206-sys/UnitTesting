@@ -6,38 +6,45 @@ const request  = require('supertest');
 const createApp = require('../app');
 const Account  = require('../models/Account');
 const Order    = require('../models/Order');
+const Product  = require('../models/Product');
 
 const accountsFile = path.join(__dirname, '..', 'data', 'accounts.json');
 const ordersFile   = path.join(__dirname, '..', 'data', 'orders.json');
+const productsFile = path.join(__dirname, '..', 'data', 'products.json');
 const accBackup    = accountsFile + '.bak';
 const ordBackup    = ordersFile   + '.bak';
 
 let app;
+let originalProducts;
 
 beforeAll(() => {
   if (fs.existsSync(accountsFile)) fs.copyFileSync(accountsFile, accBackup);
   if (fs.existsSync(ordersFile))   fs.copyFileSync(ordersFile,   ordBackup);
+  originalProducts = fs.readFileSync(productsFile, 'utf8');
   app = createApp();
 });
 
 afterAll(() => {
   if (fs.existsSync(accBackup)) { fs.copyFileSync(accBackup, accountsFile); fs.unlinkSync(accBackup); }
   if (fs.existsSync(ordBackup)) { fs.copyFileSync(ordBackup, ordersFile);   fs.unlinkSync(ordBackup); }
+  fs.writeFileSync(productsFile, originalProducts);
 });
 
 beforeEach(() => {
   fs.writeFileSync(accountsFile, '[]');
   fs.writeFileSync(ordersFile, '[]');
+  fs.writeFileSync(productsFile, originalProducts);
 });
 afterEach(() => {
   fs.writeFileSync(accountsFile, '[]');
   fs.writeFileSync(ordersFile, '[]');
+  fs.writeFileSync(productsFile, originalProducts);
 });
 
 // ── Helper: login agent ───────────────────────────────────────
-async function loginAgent(email, password) {
+async function loginAgent(email, password, role = 'customer') {
   const agent = request.agent(app);
-  Account.add({ name: 'Test', email, password, address: '1 St' });
+  Account.add({ name: 'Test', email, password, address: '1 St', role });
   await agent.post('/login').send(`email=${email}&password=${password}`);
   return agent;
 }
@@ -189,6 +196,47 @@ describe('Protected routes (require login)', () => {
     const res = await request(app).get('/profile');
     expect(res.status).toBe(302);
     expect(res.headers.location).toMatch(/login/);
+  });
+});
+
+describe('Staff routes', () => {
+  test('GET /staff/products redirects to login when not logged in', async () => {
+    const res = await request(app).get('/staff/products');
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/login/);
+  });
+
+  test('customer accounts cannot access staff products', async () => {
+    const agent = await loginAgent('customer@x.com', 'pass');
+    const res = await agent.get('/staff/products');
+    expect(res.status).toBe(403);
+  });
+
+  test('staff accounts can view product management', async () => {
+    const agent = await loginAgent('staff@x.com', 'pass', 'staff');
+    const res = await agent.get('/staff/products');
+    expect(res.status).toBe(200);
+    expect(res.text).toMatch(/Staff Products|Add product/i);
+  });
+
+  test('staff can create a product', async () => {
+    const agent = await loginAgent('staff2@x.com', 'pass', 'staff');
+    const res = await agent.post('/staff/products').send(
+      'name=Route+Hat&price=18.75&image=/images/red-tshirt.svg&category=Apparel&type=Hat&badge=New&desc=Route+test'
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/staff/products?created=1');
+    expect(Product.getAll().some(p => p.name === 'Route Hat')).toBe(true);
+  });
+
+  test('staff can create an order for a customer', async () => {
+    const agent = await loginAgent('staff3@x.com', 'pass', 'staff');
+    const customer = Account.add({ name: 'Buyer', email: 'buyer-route@x.com', password: 'pass', address: '10 St' });
+    const res = await agent.post('/staff/order').send(`customerId=${customer.id}&qty_1=1`);
+    expect(res.status).toBe(200);
+    expect(res.text).toMatch(/ORD-|Order Summary/i);
+    expect(Order.getAll()).toHaveLength(1);
+    expect(Order.getAll()[0]).toMatchObject({ userId: customer.id, channel: 'staff' });
   });
 });
 

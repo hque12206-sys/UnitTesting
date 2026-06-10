@@ -22,8 +22,28 @@ function writeAccounts(accounts) {
 }
 
 class Account {
+  static normalizeRole(role = 'customer') {
+    const normalized = String(role || 'customer').trim().toLowerCase();
+    if (!['customer', 'staff'].includes(normalized)) {
+      throw new Error('Invalid role.');
+    }
+    return normalized;
+  }
+
   static getAll() {
     return readAccounts();
+  }
+
+  static getCustomers() {
+    return Account.getAll().filter(a => Account.normalizeRole(a.role) === 'customer');
+  }
+
+  static getStaff() {
+    return Account.getAll().filter(a => Account.isStaff(a));
+  }
+
+  static isStaff(account) {
+    return !!account && Account.normalizeRole(account.role) === 'staff';
   }
 
   static findByEmail(email) {
@@ -53,8 +73,9 @@ class Account {
     return Account.verifyPassword(password, user.passwordHash) ? user : null;
   }
 
-  static add({ name, email, password, address }) {
+  static add({ name, email, password, address, role = 'customer' }) {
     const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedRole = Account.normalizeRole(role);
     if (!name || !normalizedEmail || !password || !address) {
       throw new Error('All fields are required.');
     }
@@ -69,7 +90,7 @@ class Account {
       email:        normalizedEmail,
       address:      String(address).trim(),
       passwordHash: Account.hashPassword(password),
-      role:         'customer',
+      role:         normalizedRole,
       createdAt:    new Date().toISOString(),
     };
     accounts.push(newAccount);
@@ -81,7 +102,20 @@ class Account {
     const accounts = Account.getAll();
     const idx = accounts.findIndex(a => String(a.id) === String(id));
     if (idx === -1) throw new Error('Account not found.');
-    accounts[idx] = { ...accounts[idx], ...fields, updatedAt: new Date().toISOString() };
+    const updates = { ...fields };
+    if (Object.prototype.hasOwnProperty.call(updates, 'role')) {
+      updates.role = Account.normalizeRole(updates.role);
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'email')) {
+      updates.email = String(updates.email).trim().toLowerCase();
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'name')) {
+      updates.name = String(updates.name).trim();
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'address')) {
+      updates.address = String(updates.address).trim();
+    }
+    accounts[idx] = { ...accounts[idx], ...updates, updatedAt: new Date().toISOString() };
     writeAccounts(accounts);
     return accounts[idx];
   }

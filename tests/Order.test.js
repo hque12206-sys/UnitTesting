@@ -2,10 +2,13 @@
 
 const fs    = require('fs');
 const path  = require('path');
+const Account = require('../models/Account');
 const Order = require('../models/Order');
 
 const dataFile = path.join(__dirname, '..', 'data', 'orders.json');
 const backup   = path.join(__dirname, '..', 'data', 'orders.json.bak');
+const accountsFile = path.join(__dirname, '..', 'data', 'accounts.json');
+const accountsBackup = path.join(__dirname, '..', 'data', 'accounts.json.bak');
 
 const makeOrder = (overrides = {}) => ({
   id:        'ORD-001',
@@ -21,12 +24,20 @@ const makeOrder = (overrides = {}) => ({
 
 beforeAll(() => {
   if (fs.existsSync(dataFile)) fs.copyFileSync(dataFile, backup);
+  if (fs.existsSync(accountsFile)) fs.copyFileSync(accountsFile, accountsBackup);
 });
 afterAll(() => {
   if (fs.existsSync(backup)) { fs.copyFileSync(backup, dataFile); fs.unlinkSync(backup); }
+  if (fs.existsSync(accountsBackup)) { fs.copyFileSync(accountsBackup, accountsFile); fs.unlinkSync(accountsBackup); }
 });
-beforeEach(() => fs.writeFileSync(dataFile, '[]'));
-afterEach (() => fs.writeFileSync(dataFile, '[]'));
+beforeEach(() => {
+  fs.writeFileSync(dataFile, '[]');
+  fs.writeFileSync(accountsFile, '[]');
+});
+afterEach (() => {
+  fs.writeFileSync(dataFile, '[]');
+  fs.writeFileSync(accountsFile, '[]');
+});
 
 describe('Order.getAll()', () => {
   test('returns empty array initially', () => expect(Order.getAll()).toEqual([]));
@@ -83,6 +94,61 @@ describe('Order.updateStatus()', () => {
   });
   test('throws for unknown order id', () => {
     expect(() => Order.updateStatus('GHOST', 'cancelled')).toThrow('Order not found.');
+  });
+});
+
+describe('Order.createForCustomer()', () => {
+  test('staff can create an order for a customer account', () => {
+    const customer = Account.add({
+      name: 'Customer One',
+      email: 'customer@example.com',
+      password: 'pass',
+      address: '12 Customer St',
+    });
+
+    const order = Order.createForCustomer(customer.id, [{ productId: 1, qty: 2 }], {
+      id: 7,
+      name: 'Staff User',
+      email: 'staff@example.com',
+      role: 'staff',
+    });
+
+    expect(order).toMatchObject({
+      userId: customer.id,
+      email: 'customer@example.com',
+      channel: 'staff',
+      createdBy: expect.objectContaining({ id: 7, role: 'staff' }),
+      subtotal: 59.98,
+      tax: 4.8,
+      total: 64.78,
+    });
+    expect(order.items[0]).toMatchObject({ qty: 2, subtotal: 59.98 });
+    expect(Order.getAll()).toHaveLength(1);
+  });
+
+  test('rejects staff accounts as order customers', () => {
+    const staff = Account.add({
+      name: 'Staff',
+      email: 'staff@example.com',
+      password: 'pass',
+      address: 'HQ',
+      role: 'staff',
+    });
+
+    expect(() => Order.createForCustomer(staff.id, [{ productId: 1, qty: 1 }], staff))
+      .toThrow('Customer not found.');
+  });
+
+  test('requires at least one positive quantity item', () => {
+    const customer = Account.add({
+      name: 'Customer Two',
+      email: 'customer2@example.com',
+      password: 'pass',
+      address: '34 Customer St',
+    });
+
+    expect(() => Order.createForCustomer(customer.id, [{ productId: 1, qty: 0 }], null))
+      .toThrow('Order must contain at least one item.');
   });
 });
 

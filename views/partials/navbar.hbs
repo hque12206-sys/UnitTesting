@@ -6,6 +6,9 @@
   <div class="nav-links">
     <a href="/" class="nav-link">Shop</a>
     {{#if user}}
+      {{#if (eq user.role 'staff')}}
+      <a href="/staff/products" class="nav-link">Staff</a>
+      {{/if}}
       <a href="/orders" class="nav-link">Orders</a>
       <span class="nav-link">Hi, {{user.name}}</span>
       <a href="/logout" class="nav-link">Logout</a>
